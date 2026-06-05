@@ -1,11 +1,17 @@
 server:
   port: 8082
+  ssl:
+    enabled: true
+    key-store: classpath:keystore.p12
+    key-store-password: changeit
+    key-store-type: PKCS12
+    key-alias: demo
 
 application:
   security:
     jwt:
       secret-key: ${JWT_SECRET}
-      expiration: 864000000 #1 día
+      expiration: 1800000 # 30 minutos
       refresh-token:
         expiration: 604800000 #7 días
 
@@ -22,7 +28,7 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect

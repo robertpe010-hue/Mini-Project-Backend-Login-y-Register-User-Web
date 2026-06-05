@@ -16,12 +16,15 @@ public class JwtTokenProviderAdapter implements TokenProvider {
 
     private final SecretKey key;
     private final long expiration;
+    private final long refreshExpiration;
 
     public JwtTokenProviderAdapter(
             @Value("${application.security.jwt.secret-key}") String secret,
-            @Value("${application.security.jwt.expiration}") long expiration) {
+            @Value("${application.security.jwt.expiration}") long expiration,
+            @Value("${application.security.jwt.refresh-token.expiration}") long refreshExpiration) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiration = expiration;
+        this.refreshExpiration = refreshExpiration;
     }
 
     @Override
@@ -53,6 +56,17 @@ public class JwtTokenProviderAdapter implements TokenProvider {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    @Override
+    public String generateRefreshToken(UsersWeb usersWeb) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(usersWeb.getCorreoElectronico())
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + refreshExpiration))
+                .signWith(key)
+                .compact();
     }
 
 }

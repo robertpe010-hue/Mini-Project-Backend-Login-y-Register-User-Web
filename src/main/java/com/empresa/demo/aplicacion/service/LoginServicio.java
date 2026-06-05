@@ -2,11 +2,13 @@ package com.empresa.demo.aplicacion.service; //15
 
 import com.empresa.demo.aplicacion.dto.AuthResponse;
 import com.empresa.demo.aplicacion.dto.LoginRequest;
+import com.empresa.demo.aplicacion.dto.RefreshTokenRequest;
 import com.empresa.demo.aplicacion.puertos.entrada.LoginUseCase;
 import com.empresa.demo.aplicacion.puertos.salida.PasswordEncoder;
 import com.empresa.demo.aplicacion.puertos.salida.TokenProvider;
 import com.empresa.demo.aplicacion.puertos.salida.UsuarioWebRepositorio;
 import com.empresa.demo.domain.entities.UsersWeb;
+import com.empresa.demo.domain.excepciones.BusinessException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,17 +31,35 @@ public class LoginServicio implements LoginUseCase {
     public AuthResponse login(LoginRequest request) {
         UsersWeb usersWeb = userRepo.findByCorreo(request.getCorreo());
         if (usersWeb == null) {
-            throw new RuntimeException("Credenciales inválidas");
+            throw BusinessException.credencialesInvalidas();
         }
 
         if (!passwordEncoder.matches(request.getPassword(), usersWeb.getPasswordHash())) {
-            throw new RuntimeException("Credenciales inválidas");
+            throw BusinessException.credencialesInvalidas();
         }
 
         usersWeb.setUltimologin(LocalDateTime.now());
         userRepo.save(usersWeb);
 
         String token = tokenProvider.generateToken(usersWeb);
-        return new AuthResponse(token, usersWeb.getCorreoElectronico(), usersWeb.getNombres());
+        String refreshToken = tokenProvider.generateRefreshToken(usersWeb);
+        return new AuthResponse(token, refreshToken, usersWeb.getCorreoElectronico(), usersWeb.getNombres());
+    }
+
+    @Override
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        String correo = tokenProvider.extractCorreo(request.getRefreshToken());
+        if (correo == null || !tokenProvider.validateToken(request.getRefreshToken())) {
+            throw BusinessException.refreshInvalido();
+        }
+
+        UsersWeb usersWeb = userRepo.findByCorreo(correo);
+        if (usersWeb == null) {
+            throw BusinessException.usuarioNoEncontrado();
+        }
+
+        String newToken = tokenProvider.generateToken(usersWeb);
+        String newRefresh = tokenProvider.generateRefreshToken(usersWeb);
+        return new AuthResponse(newToken, newRefresh, usersWeb.getCorreoElectronico(), usersWeb.getNombres());
     }
 }

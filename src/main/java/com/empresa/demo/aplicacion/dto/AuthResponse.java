@@ -12,6 +12,7 @@ import lombok.Setter;
 
 public class AuthResponse {
     private String token;
+    private String refreshToken;
     private String correo;
     private String nombres;
 }

@@ -7,6 +7,7 @@ import com.empresa.demo.aplicacion.puertos.salida.PasswordEncoder;
 import com.empresa.demo.aplicacion.puertos.salida.TokenProvider;
 import com.empresa.demo.aplicacion.puertos.salida.UsuarioWebRepositorio;
 import com.empresa.demo.domain.entities.UsersWeb;
+import com.empresa.demo.domain.excepciones.BusinessException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,7 +29,7 @@ public class RegistrarServicio implements RegistrarUseCase {
     @Override
     public AuthResponse registrar(RegistrarRequest request) {
         if (userRepo.existsByCorreo(request.getCorreo())) {
-            throw new RuntimeException("El correo ya está registrado");
+            throw BusinessException.correoDuplicado();
         }
 
         UsersWeb usersWeb = new UsersWeb();
@@ -42,7 +43,8 @@ public class RegistrarServicio implements RegistrarUseCase {
 
         UsersWeb savedUser = userRepo.save(usersWeb);
         String token = tokenProvider.generateToken(savedUser);
+        String refreshToken = tokenProvider.generateRefreshToken(savedUser);
 
-        return new AuthResponse(token, savedUser.getCorreoElectronico(), savedUser.getNombres());
+        return new AuthResponse(token, refreshToken, savedUser.getCorreoElectronico(), savedUser.getNombres());
     }
 }
